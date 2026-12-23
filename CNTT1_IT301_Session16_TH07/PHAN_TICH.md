@@ -4,7 +4,7 @@
 
 | Chức năng | Dữ liệu nhập (kiểu) | Kết quả in ra khi hợp lệ | Thông báo trong các bẫy |
 |---|---|---|---|
-| 1. Xem lịch hẹn | `1` (`int`) | Danh sách `1. HH:MM \| VMxxxx`, ... (hoặc `Lịch hẹn đang trống.` nếu rỗng) | Không ném lỗi (trả `[]` khi rỗng) |
+| 1. Xem lịch hẹn | `1` (`int`) | Danh sách `1. HH:MM \| VMxxxx`, ... | `Lỗi: Không còn lịch hẹn` (khi lịch rỗng) |
 | 2. Thêm lịch hẹn | `2` (`int`), `code` (`str`: `VM` + 4 chữ số), `time_text` (`str`: `HH:MM` từ `07:00` đến `17:00`) | `Đã thêm, đứng thứ <pos> trong lịch` | `Lỗi: Mã hẹn phải có dạng VM và 4 chữ số`<br>`Lỗi: Giờ khám phải có dạng HH:MM từ 07:00 đến 17:00`<br>`Lỗi: Mã hẹn đã có: <mã>` |
 | 3. Gọi bệnh nhân tiếp theo | `3` (`int`) | `Mời bệnh nhân <mã> (hẹn <giờ>)` | `Lỗi: Không còn lịch hẹn` |
 | 4. Chọn giải pháp | `4` (`int`), `which` (`str`: `"1"` hoặc `"2"`) | `Đang dùng giải pháp <which>` | `Lỗi: Giải pháp phải là 1 hoặc 2` |
@@ -40,14 +40,17 @@ Khởi tạo lịch mẫu bằng ScheduleV2 (make_schedule)
 ### Giải pháp 1 (`ScheduleV1`): Thêm vào cuối rồi xếp lại cả lịch
 
 - **Ý tưởng:** Kiểm tra hợp lệ và trùng mã -> nối phần tử mới `[giờ, mã]` vào cuối danh sách -> chạy **Selection Sort** sắp xếp lại toàn bộ danh sách.
-- **Minh họa:**
+- **Minh họa (thêm `VM1005` lúc `07:00` vào lịch mẫu):**
 
 ```text
-Lịch hiện có: [07:45|VM1002, 08:30|VM1001, 10:15|VM1003]
-Thêm (08:30|VM1004) vào cuối:
-              [07:45|VM1002, 08:30|VM1001, 10:15|VM1003, 08:30|VM1004]
-Chạy Selection Sort toàn bộ danh sách:
-              [07:45|VM1002, 08:30|VM1001, 08:30|VM1004, 10:15|VM1003]
+Lịch mẫu hiện có:
+  [07:45|VM1002, 08:30|VM1001, 08:30|VM1004, 10:15|VM1003]
+
+Thêm (07:00|VM1005) vào cuối:
+  [07:45|VM1002, 08:30|VM1001, 08:30|VM1004, 10:15|VM1003, 07:00|VM1005]
+
+Chạy Selection Sort xếp lại toàn bộ danh sách:
+  [07:00|VM1005, 07:45|VM1002, 08:30|VM1001, 08:30|VM1004, 10:15|VM1003]
 ```
 
 - **Mã giả `ScheduleV1.add(code, time_text)`:**
@@ -66,16 +69,18 @@ trả về vị trí của [t, c] + 1
 
 ### Giải pháp 2 (`ScheduleV2`): Duyệt tìm vị trí và chèn trực tiếp
 
-- **Ý tưởng:** Kế thừa `ScheduleV1` (dùng chung `pop_next()`, `snapshot()`), chỉ ghi đè `add()`. Vì `self.lst` luôn được giữ thứ tự tăng dần sẵn, khi thêm phần tử mới chỉ cần duyệt một lần từ đầu để tìm phần tử đầu tiên lớn hơn `[giờ, mã]` và `insert()` vào trước đó (hoặc `append()` vào cuối nếu lớn nhất/rỗng).
-- **Minh họa:**
+- **Ý tưởng:** Kế thừa `ScheduleV1` (dùng chung `pop_next()`, `snapshot()`), chỉ ghi đè `add()`. Vì `self.lst` luôn được giữ thứ tự tăng dần sẵn, khi thêm phần tử mới chỉ cần duyệt một lần từ đầu để tìm phần tử đầu tiên lớn hơn `[giờ, mã]` và `insert()` vào trước đó, rồi trả về ngay `i + 1` (hoặc `append()` vào cuối và trả về `len(self.lst)`).
+- **Minh họa (thêm `VM1005` lúc `07:00` vào lịch mẫu):**
 
 ```text
-Lịch hiện có: [07:45|VM1002, 08:30|VM1001, 10:15|VM1003]
-Thêm (08:30|VM1004):
-  - i=0: 07:45 < 08:30 (bỏ qua)
-  - i=1: 08:30 == 08:30 và VM1001 < VM1004 (bỏ qua)
-  - i=2: 10:15 > 08:30 -> chèn vào vị trí 2 và dừng!
-Kết quả:      [07:45|VM1002, 08:30|VM1001, 08:30|VM1004, 10:15|VM1003]
+Lịch mẫu hiện có:
+  [07:45|VM1002, 08:30|VM1001, 08:30|VM1004, 10:15|VM1003]
+
+Thêm (07:00|VM1005):
+  - i=0: 07:45 > 07:00 -> chèn vào vị trí 0 và trả về 1 ngay!
+
+Kết quả:
+  [07:00|VM1005, 07:45|VM1002, 08:30|VM1001, 08:30|VM1004, 10:15|VM1003]
 ```
 
 - **Mã giả `ScheduleV2.add(code, time_text)`:**
@@ -87,10 +92,9 @@ nếu self.lst rỗng:
     append [t, c]; trả về 1
 for i từ 0 đến n - 1:
     nếu self.lst[i] > [t, c]:
-        insert [t, c] tại i; break
-nếu chưa chèn:
-    append [t, c]
-trả về vị trí của [t, c] + 1
+        insert [t, c] tại i; trả về i + 1
+append [t, c]
+trả về len(self.lst)
 ```
 
 ## 4. Số phép so sánh mỗi lần thêm
@@ -114,11 +118,11 @@ Giả sử trong lịch hiện có `k` phần tử (sau khi thêm có `n = k + 1
 
 | Tiêu chí | Giải pháp 1 (`ScheduleV1`) | Giải pháp 2 (`ScheduleV2`) |
 |---|---|---|
-| 1. Tính đúng đắn | Đúng với mọi trường hợp (trùng giờ xếp theo mã, bắt đủ lỗi) | Cho kết quả hoàn toàn giống `ScheduleV1` trên mọi chuỗi thao tác |
-| 2. Độ phức tạp `add()` | `O(n^2)` mỗi lần thêm | `O(n)` mỗi lần thêm |
-| 3. Độ phức tạp `pop_next()` | `O(n^2)` (đang xếp lại Selection Sort trong hàm) | `O(n^2)` (kế thừa từ `ScheduleV1`) |
-| 4. Bộ nhớ phụ | `O(1)` khi sắp xếp tại chỗ trên `self.lst` | `O(1)` khi tìm vị trí và chèn trực tiếp |
-| 5. Khả năng mở rộng | Chậm rõ rệt khi `n` tăng; thêm 5.000 lịch rất lâu | Xử lý nhanh 5.000 lịch hẹn trong dưới 2 giây |
+| Tốc độ | `add()` chậm (`O(n^2)`) vì mỗi lần thêm đều xếp lại toàn bộ lịch; `n = 400` mất `7584.6 ms` | `add()` nhanh hơn rất nhiều (`O(n)`) vì chỉ duyệt tìm vị trí và chèn trực tiếp; `n = 400` mất `28.7 ms` |
+| Bộ nhớ | `O(1)` bộ nhớ phụ (sắp xếp tại chỗ trên `self.lst`) | `O(1)` bộ nhớ phụ (chèn trực tiếp vào `self.lst`) |
+| Độ dễ đọc | Dễ hiểu về mặt ý tưởng (thêm cuối rồi Selection Sort), nhưng code lặp dài hơn | Ngắn gọn, trực quan hơn vì tận dụng danh sách đã có thứ tự |
+| Dễ bảo trì | Dễ bảo trì, ít logic rẽ nhánh nhưng không có lợi khi cần tối ưu hàm thêm | Dễ bảo trì vì kế thừa trực tiếp `ScheduleV1` (tái sử dụng `pop_next()`, `snapshot()`) |
+| Phù hợp bối cảnh | Chỉ phù hợp khi số lịch hẹn rất ít (vài chục lượt) | Rất phù hợp cho bệnh viện Vinmec có hàng nghìn lịch hẹn thêm liên tục trong ngày |
 
 ### Kết quả đo (`benchmark(sizes=(100, 200, 400))`, hạt giống `7`)
 
@@ -128,7 +132,7 @@ Giả sử trong lịch hiện có `k` phần tử (sau khi thêm có `n = k + 1
 | 200 | 1386.0 | 21.6 |
 | 400 | 7584.6 | 28.7 |
 
-Phiên bản Python, máy đo: Python 14.5,Windows 10
+Phiên bản Python, máy đo: Python 3.14.5, Windows 10 
 
 ## 6. Lựa chọn
 

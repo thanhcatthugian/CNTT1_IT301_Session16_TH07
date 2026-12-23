@@ -46,23 +46,11 @@ class ScheduleV1:
     def pop_next(self):
         """Lấy ra lịch hẹn sớm nhất; trả (giờ, mã)."""
         if len(self.lst)==0:
-            raise ValueError("Không còn lịch hẹn")
-        for i in range(len(self.lst)-1):
-            idx = i
-            for j in range(i+1,len(self.lst)):
-                if self.lst[idx][0]>self.lst[j][0]or (self.lst[idx][0]==self.lst[j][0] and self.lst[idx][1]>self.lst[j][1]):
-                    idx = j
-            self.lst[i],self.lst[idx] = self.lst[idx],self.lst[i]            
+            raise ValueError("Không còn lịch hẹn")        
         time,code =  self.lst.pop(0)
         return (time,code)
     def snapshot(self):
-        """List (giờ, mã) theo thứ tự khám (bản chép)."""
-        for i in range(len(self.lst)-1):
-            idx = i
-            for j in range(i+1,len(self.lst)):
-                if self.lst[idx][0]>self.lst[j][0]or (self.lst[idx][0]==self.lst[j][0] and self.lst[idx][1]>self.lst[j][1]):
-                    idx = j
-            self.lst[i],self.lst[idx] = self.lst[idx],self.lst[i]   
+        """List (giờ, mã) theo thứ tự khám (bản chép)."""  
         lst = [(i[0],i[1]) for i in self.lst]
         return lst
 
@@ -80,15 +68,15 @@ class ScheduleV2(ScheduleV1):
                 raise ValueError(f"Mã hẹn đã có: {check}")
         if len(self.lst)==0:
             self.lst.append([verify,check])
-            return self.lst.index([verify,check])+1
+            return 1
         for i in range(len(self.lst)):
                 if self.lst[i][0]>verify or (self.lst[i][0]==verify and self.lst[i][1]>check):
                     swapped = True
                     self.lst.insert(i,[verify,check])
-                    break
+                    return i+1
         if not swapped:
             self.lst.append([verify,check])
-        return self.lst.index([verify,check])+1
+        return len(self.lst)
                         
 
 

@@ -20,20 +20,20 @@ def main():
     while True:
         show_menu()
         try:
-            choice = int(input("Choice: "))
+            choice = int(input("Chọn chức năng (1-6): "))
             match choice:
                 case 1:
                     try:
                         data = schedule.snapshot()
                         for i in range(len(data)):
                             print(f"{i+1}. {data[i][0]} | {data[i][1]}")
-                        if data is None:
+                        if not data:
                             raise ValueError("Không còn lịch hẹn")
                     except  ValueError as a:
                         print(f"Lỗi: {a}")
                 case 2:
-                    code = input("Nhap ma: ")
-                    time = input("Nhap thoi gian: ")
+                    code = input("Mã hẹn: ")
+                    time = input("Giờ khám (HH:MM): ")
                     try:
                         data = schedule.add(code,time)
                         print(f"Đã thêm, đứng thứ {data} trong lịch")
@@ -46,7 +46,7 @@ def main():
                     except ValueError as a:
                         print(f"Lỗi: {a}")
                 case 4:
-                    which = input("Lua chon giai phap(1 hoac 2): ").strip()
+                    which = input("Chọn giải pháp (1 hoặc 2): ").strip()
                     try:
                         schedule = switch(schedule,which)
                         print(f"Đang dùng giải pháp {which}")
